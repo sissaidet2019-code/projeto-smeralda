@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040d0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Emerald Pro" />
+  <title>EMERALD DETECTOR PRO — Identificação Preliminar de Esmeraldas</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF for PDF Report Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#040d0a',
+            labdark: '#071611',
+            labcard: '#0a1f18',
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            },
+            gold: {
+              300: '#f5d061',
+              400: '#e5be4d',
+              500: '#d4af37',
+              600: '#b39024',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html, body {
+      background-color: #040d0a;
+      color: #ecfdf5;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Subtle radial lab background glow */
+    .lab-bg {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 50%),
+        radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.08) 0%, transparent 35%),
+        linear-gradient(180deg, #040d0a 0%, #071611 60%, #040d0a 100%);
+    }
+    .glass-card {
+      background: rgba(10, 31, 24, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+    }
+    .glass-gold {
+      background: rgba(10, 31, 24, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+    }
+    .emerald-glow {
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.22);
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f5d061 0%, #d4af37 50%, #f5d061 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(0.6deg); }
+    }
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.2; }
+      50% { top: 88%; opacity: 0.9; }
+      100% { top: 8%; opacity: 0.2; }
+    }
+    .animate-float { animation: floatSlow 5.5s ease-in-out infinite; }
+    .scan-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #10b981, #f5d061, #10b981, transparent);
+      box-shadow: 0 0 12px #10b981;
+      animation: scanLine 2.8s ease-in-out infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #040d0a; }
+    ::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.35); border-radius: 999px; }
+    .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="lab-bg min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 glass-card border-x-0 border-t-0 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-emerald-900/60 border border-gold-500/40 flex items-center justify-center shadow-lg">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2" fill="rgba(16,185,129,0.22)"/>
+            <polyline points="12 2 12 22"/>
+            <polyline points="4 7 12 12 20 7"/>
+            <polyline points="4 17 12 12 20 17"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-wider leading-none gold-gradient-text">EMERALD DETECTOR PRO</h1>
+          <p class="text-[10px] text-emerald-300/75 font-mono tracking-widest uppercase mt-0.5">Triagem Gemológica • v2.0</p>
+        </div>
+      </div>
+
+      <button id="btnOpenSettings" class="p-2 rounded-xl bg-labdark/80 border border-emerald-500/25 hover:border-gold-400/50 text-emerald-300 transition active:scale-95" title="Configurações IA">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-2xl mx-auto px-4 pt-5 safe-pb">
+
+    <!-- ======================= VIEW 1: INÍCIO / SPLASH ======================= -->
+    <section id="view-home" class="space-y-5">
+      <div class="glass-gold rounded-3xl p-6 text-center relative overflow-hidden emerald-glow">
+        <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-400/70 to-transparent"></div>
+
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-mono text-emerald-300 uppercase tracking-wider mb-4">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Sistema de Triagem Visual Ativo
+        </span>
+
+        <!-- Raw Emerald Crystal Matrix SVG Illustration -->
+        <div class="relative w-44 h-44 mx-auto my-2 animate-float">
+          <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-[0_14px_26px_rgba(16,185,129,0.42)]">
+            <defs>
+              <linearGradient id="em1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="40%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#064e3b"/>
+              </linearGradient>
+              <linearGradient id="em2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="55%" stop-color="#059669"/>
+                <stop offset="100%" stop-color="#022c22"/>
+              </linearGradient>
+              <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3f3f46"/>
+                <stop offset="50%" stop-color="#1f2937"/>
+                <stop offset="100%" stop-color="#0b1110"/>
+              </linearGradient>
+              <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f5d061"/>
+                <stop offset="100%" stop-color="#d4af37"/>
+              </linearGradient>
+            </defs>
+            <!-- Soft halo -->
+            <circle cx="110" cy="110" r="88" fill="rgba(16,185,129,0.10)" stroke="url(#goldRim)" stroke-opacity="0.32" stroke-dasharray="4 6"/>
+            <!-- Host Rock Matrix -->
+            <polygon points="34,158 58,128 110,118 166,130 188,162 152,188 72,190" fill="url(#rock)" stroke="#374151" stroke-width="1.2"/>
+            <polygon points="58,128 110,118 96,162 48,166" fill="rgba(17,24,39,0.7)"/>
+            <!-- Left Raw Emerald Crystal -->
+            <polygon points="62,138 72,78 88,68 96,82 88,142" fill="url(#em2)" stroke="#a7f3d0" stroke-width="0.9"/>
+            <polygon points="72,78 88,68 84,140 72,138" fill="rgba(110,231,183,0.32)"/>
+            <!-- Right Raw Emerald Crystal -->
+            <polygon points="130,144 138,88 156,78 166,94 152,148" fill="url(#em2)" stroke="#6ee7b7" stroke-width="0.9"/>
+            <polygon points="138,88 156,78 148,146 136,144" fill="rgba(52,211,153,0.28)"/>
+            <!-- Main Hexagonal Emerald Prism -->
+            <polygon points="88,148 92,48 114,30 136,46 134,148 112,160" fill="url(#em1)" stroke="#d1fae5" stroke-width="1.2"/>
+            <polygon points="92,48 114,30 112,158 90,148" fill="rgba(167,243,208,0.22)"/>
+            <polygon points="114,30 136,46 134,148 112,158" fill="rgba(4,120,87,0.45)"/>
+            <!-- Internal fracture/inclusion lines -->
+            <path d="M98 76 L112 92 L124 84" stroke="rgba(236,253,245,0.45)" stroke-width="1.1" fill="none"/>
+            <path d="M104 114 L120 128" stroke="rgba(236,253,245,0.3)" stroke-width="1" fill="none"/>
+            <!-- Specular star highlights -->
+            <circle cx="106" cy="54" r="3" fill="#ecfdf5" opacity="0.9"/>
+            <circle cx="150" cy="90" r="2" fill="#f5d061" opacity="0.85"/>
+            <circle cx="78" cy="84" r="2" fill="#ecfdf5" opacity="0.8"/>
+          </svg>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          EMERALD <span class="gold-gradient-text">DETECTOR PRO</span>
+        </h2>
+        <p class="text-sm text-emerald-100/80 mt-2 max-w-md mx-auto leading-relaxed">
+          Identificação preliminar e análise visual de esmeraldas brutas por visão computacional diretamente no seu celular.
+        </p>
+
+        <!-- Primary Action Button -->
+        <button data-nav="camera" class="mt-6 w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 text-obsidian font-extrabold text-base tracking-wide shadow-[0_10px_30px_rgba(16,185,129,0.38)] hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          INICIAR ANÁLISE
+        </button>
+
+        <!-- Quick Status Grid -->
+        <div class="grid grid-cols-3 gap-2.5 mt-5">
+          <div class="bg-obsidian/65 border border-emerald-500/20 rounded-xl p-2.5">
+            <p class="text-[10px] font-mono text-emerald-300/70 uppercase">Motor CV</p>
+            <p class="text-xs font-bold text-emerald-400 mt-0.5">HSV + Bordas</p>
+          </div>
+          <div class="bg-obsidian/65 border border-emerald-500/20 rounded-xl p-2.5">
+            <p class="text-[10px] font-mono text-emerald-300/70 uppercase">Banco Local</p>
+            <p class="text-xs font-bold text-gold-300 mt-0.5">IndexedDB</p>
+          </div>
+          <div class="bg-obsidian/65 border border-emerald-500/20 rounded-xl p-2.5">
+            <p class="text-[10px] font-mono text-emerald-300/70 uppercase">Análises</p>
+            <p id="homeCountBadge" class="text-xs font-bold text-white mt-0.5">0 salvas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scientific Disclaimer Banner -->
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-gold-500 flex gap-3 items-start">
+        <svg class="w-5 h-5 text-gold-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <div class="text-xs text-emerald-100/80 leading-relaxed">
+          <strong class="text-gold-300">Aviso Científico Obrigatório:</strong> Uma fotografia <strong>não confirma</strong> autenticidade mineralógica. A porcentagem exibida representa a <strong>confiança do modelo visual</strong>, e <em>não</em> a probabilidade de a pedra ser uma esmeralda verdadeira. Utilize sempre testes laboratoriais para certificação.
+        </div>
+      </div>
+
+      <!-- Quick Action Cards -->
+      <div class="grid grid-cols-2 gap-3">
+        <button data-nav="lab" class="glass-card rounded-2xl p-4 text-left hover:border-emerald-400/50 transition active:scale-[0.98]">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-2.5 text-emerald-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 3h6v7l5 9a2 2 0 0 1-1.7 3H5.7A2 2 0 0 1 4 19l5-9V3z"></path>
+              <line x1="8" y1="14" x2="16" y2="14"></line>
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-white">Testes Gemológicos</h3>
+          <p class="text-[11px] text-emerald-200/70 mt-0.5">Refração, densidade, inclusões e espectroscopia.</p>
+        </button>
+
+        <button data-nav="export" class="glass-card rounded-2xl p-4 text-left hover:border-gold-400/50 transition active:scale-[0.98]">
+          <div class="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-400/30 flex items-center justify-center mb-2.5 text-gold-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-white">Baixar Projeto</h3>
+          <p class="text-[11px] text-emerald-200/70 mt-0.5">Pacote GitHub Pages e guia de instalação PWA.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW 2: CÂMERA INTELIGENTE ======================= -->
+    <section id="view-camera" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Câmera Inteligente</h2>
+          <p class="text-xs text-emerald-300/75">Posicione a amostra no centro da mira óptica</p>
+        </div>
+        <button id="btnToggleTorch" class="hidden px-3 py-2 rounded-xl glass-card text-xs font-semibold text-gold-300 flex items-center gap-1.5 active:scale-95">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Lanterna</span>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="relative rounded-3xl overflow-hidden bg-black border border-emerald-500/35 shadow-2xl aspect-[4/3] w-full flex items-center justify-center">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-150"></video>
+        <img id="previewImage" alt="Prévia da amostra" class="hidden w-full h-full object-cover" />
+
+        <!-- Idle Camera Placeholder -->
+        <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-obsidian/90 p-6 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 mb-3">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-white">Câmera em Espera</p>
+          <p class="text-xs text-emerald-200/70 mt-1 max-w-xs">Toque em <strong>Abrir Câmera</strong> ou envie uma fotografia nítida da galeria.</p>
+          <p id="cameraErrorMsg" class="hidden text-xs text-rose-400 mt-2 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-1.5"></p>
+        </div>
+
+        <!-- Optical Reticle Overlay -->
+        <div id="cameraOverlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-3">
+          <span class="px-3 py-1 rounded-full bg-obsidian/75 backdrop-blur border border-emerald-400/30 text-[10px] font-mono text-emerald-200 tracking-wide">
+            Luz natural indireta • Fundo neutro • Mantenha foco
+          </span>
+          <!-- Central ROI Box -->
+          <div class="relative w-44 h-44 rounded-2xl border-2 border-emerald-400/60 shadow-[0_0_0_9999px_rgba(4,13,10,0.38)]">
+            <div class="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-2 border-l-2 border-gold-400 rounded-tl-xl"></div>
+            <div class="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-2 border-r-2 border-gold-400 rounded-tr-xl"></div>
+            <div class="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-2 border-l-2 border-gold-400 rounded-bl-xl"></div>
+            <div class="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-2 border-r-2 border-gold-400 rounded-br-xl"></div>
+            <div id="scanLineEl" class="scan-line hidden"></div>
+          </div>
+          <span class="text-[10px] font-mono text-gold-300/90 bg-obsidian/70 px-2.5 py-0.5 rounded-full">
+            Área de Análise Óptica (ROI)
+          </span>
+        </div>
+      </div>
+
+      <!-- Zoom Control -->
+      <div id="zoomContainer" class="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+        <span class="text-[11px] font-mono text-emerald-300 uppercase shrink-0">Zoom</span>
+        <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" class="w-full accent-emerald-500 cursor-pointer" />
+        <span id="zoomValue" class="text-xs font-mono font-bold text-gold-300 w-9 text-right">1.0x</span>
+      </div>
+
+      <!-- Camera Action Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnStartCamera" class="py-3.5 px-4 rounded-2xl bg-emerald-600/25 border border-emerald-400/50 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          Abrir Câmera
+        </button>
+
+        <label class="py-3.5 px-4 rounded-2xl glass-card border-gold-500/35 text-gold-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          Galeria
+          <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <button id="btnCaptureAnalyze" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 text-obsidian font-extrabold text-sm tracking-wide shadow-[0_8px_24px_rgba(16,185,129,0.32)] active:scale-[0.98] transition disabled:opacity-40 flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
+        </svg>
+        FOTOGRAFAR E ANALISAR
+      </button>
+
+      <!-- Hidden Canvas for Computer Vision Processing -->
+      <canvas id="cvCanvas" class="hidden"></canvas>
+
+      <!-- Analysis Results Panel -->
+      <div id="resultPanel" class="hidden space-y-4 pt-2">
+        <div class="glass-gold rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="resBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase">
+                VERDE
+              </span>
+              <h3 id="resStoneName" class="text-lg font-extrabold text-white mt-2">Possível Berilo Verde / Esmeralda Bruta</h3>
+              <p id="resTimestamp" class="text-[11px] font-mono text-emerald-300/70 mt-0.5"></p>
+            </div>
+            <img id="resThumb" alt="Miniatura analisada" class="w-16 h-16 rounded-2xl object-cover border border-emerald-400/40 shrink-0" />
+          </div>
+
+          <!-- Compatibility & Confidence Bars -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-obsidian/70 rounded-2xl p-3.5 border border-emerald-500/20">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-emerald-200/80">Compatibilidade Visual</span>
+                <span id="resCompatText" class="font-mono font-bold text-emerald-400">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-emerald-950 overflow-hidden">
+                <div id="resCompatBar" class="h-full rounded-full bg-emerald-500 transition-all duration-700" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="bg-obsidian/70 rounded-2xl p-3.5 border border-gold-500/20">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-gold-200/90">Confiança do Modelo</span>
+                <span id="resConfText" class="font-mono font-bold text-gold-300">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-emerald-950 overflow-hidden">
+                <div id="resConfBar" class="h-full rounded-full bg-gold-400 transition-all duration-700" style="width:0%"></div>
+              </div>
+              <p class="text-[10px] text-gold-300/70 mt-1.5 leading-tight">Confiança da análise visual, NÃO é probabilidade de autenticidade.</p>
+            </div>
+          </div>
+
+          <!-- Predominant Color & Transparency -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-obsidian/65 rounded-2xl p-3 border border-emerald-500/20 flex items-center gap-3">
+              <div id="resColorSwatch" class="w-10 h-10 rounded-xl border border-white/20 shrink-0"></div>
+              <div class="min-w-0">
+                <p class="text-[10px] font-mono text-emerald-300/70 uppercase">Cor Predominante</p>
+                <p id="resColorHex" class="text-xs font-mono font-bold text-white truncate">#000000</p>
+                <p id="resColorHSV" class="text-[10px] font-mono text-emerald-200/70 truncate">H:0 S:0 V:0</p>
+              </div>
+            </div>
+            <div class="bg-obsidian/65 rounded-2xl p-3 border border-emerald-500/20">
+              <p class="text-[10px] font-mono text-emerald-300/70 uppercase">Transparência Aparente</p>
+              <p id="resTransparency" class="text-xs font-bold text-emerald-100 mt-1">Translúcida</p>
+              <p id="resLuster" class="text-[10px] text-emerald-300/70 mt-0.5">Brilho vítreo moderado</p>
+            </div>
+          </div>
+
+          <!-- Observed Characteristics -->
+          <div class="bg-obsidian/65 rounded-2xl p-3.5 border border-emerald-500/20">
+            <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider mb-2">Características Observadas</h4>
+            <ul id="resObservations" class="space-y-1.5 text-xs text-emerald-100/85 list-disc list-inside"></ul>
+          </div>
+
+          <!-- Similar Minerals & Recommendations -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-obsidian/65 rounded-2xl p-3.5 border border-emerald-500/20">
+              <h4 class="text-xs font-bold text-gold-300 uppercase tracking-wider mb-1.5">Possíveis Minerais Semelhantes</h4>
+              <p id="resSimilar" class="text-xs text-emerald-100/80 leading-relaxed"></p>
+            </div>
+            <div class="bg-obsidian/65 rounded-2xl p-3.5 border border-emerald-500/20">
+              <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider mb-1.5">Testes Recomendados</h4>
+              <p id="resTests" class="text-xs text-emerald-100/80 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <button id="btnExportCurrentPdf" class="w-full py-3 rounded-2xl bg-gold-500/20 border border-gold-400/50 text-gold-300 font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            Gerar Relatório PDF desta Análise
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW 3: TESTES GEMOLÓGICOS ======================= -->
+    <section id="view-lab" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Testes Gemológicos de Laboratório</h2>
+        <p class="text-xs text-emerald-300/75">Referência técnica para confirmação mineralógica</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-3.5 border-l-4 border-l-gold-500 text-xs text-emerald-100/85 leading-relaxed">
+        <strong class="text-gold-300">Importante:</strong> Nenhum dos testes físicos ou ópticos abaixo pode ser executado apenas pela câmera de um smartphone. Eles exigem instrumentos gemológicos calibrados.
+      </div>
+
+      <div id="labAccordion" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ======================= VIEW 4: HISTÓRICO (INDEXEDDB) ======================= -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Histórico Local</h2>
+          <p class="text-xs text-emerald-300/75">Armazenado com segurança no seu dispositivo (IndexedDB)</p>
+        </div>
+        <button id="btnClearHistory" class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold active:scale-95">
+          Limpar Tudo
+        </button>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button data-filter="ALL" class="hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-obsidian">Todos</button>
+        <button data-filter="VERDE" class="hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold glass-card text-emerald-300">VERDE</button>
+        <button data-filter="AMARELO" class="hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold glass-card text-amber-300">AMARELO</button>
+        <button data-filter="VERMELHO" class="hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold glass-card text-rose-300">VERMELHO</button>
+      </div>
+
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+
+    <!-- ======================= VIEW 5: EXPORTAR / GITHUB PAGES ======================= -->
+    <section id="view-export" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Exportar para GitHub Pages</h2>
+        <p class="text-xs text-emerald-300/75">Baixe os arquivos prontos para publicação via HTTPS</p>
+      </div>
+
+      <div class="glass-gold rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-gold-300">Instalação como App (PWA)</h3>
+        <div class="space-y-2 text-xs text-emerald-100/85 leading-relaxed">
+          <p><strong class="text-emerald-300">Android (Chrome):</strong> Acesse o site via HTTPS, toque no menu (⋮) e selecione <em>"Adicionar à tela inicial"</em> ou <em>"Instalar aplicativo"</em>.</p>
+          <p><strong class="text-emerald-300">iPhone (Safari):</strong> Acesse o site via HTTPS, toque no botão <em>Compartilhar</em> (□↑) e escolha <em>"Adicionar à Tela de Início"</em>.</p>
+        </div>
+      </div>
+
+      <div id="exportFilesList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass-card border-x-0 border-b-0 px-2 pt-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1">
+      <button data-nav="home" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-400">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        </svg>
+        <span class="text-[10px] font-semibold">Início</span>
+      </button>
+      <button data-nav="camera" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-100/60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        <span class="text-[10px] font-semibold">Câmera</span>
+      </button>
+      <button data-nav="lab" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-100/60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 3h6v7l5 9a2 2 0 0 1-1.7 3H5.7A2 2 0 0 1 4 19l5-9V3z"></path>
+        </svg>
+        <span class="text-[10px] font-semibold">Lab</span>
+      </button>
+      <button data-nav="history" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-100/60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span class="text-[10px] font-semibold">Histórico</span>
+      </button>
+      <button data-nav="export" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-100/60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span class="text-[10px] font-semibold">Exportar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- SETTINGS MODAL (AI ENGINE CONFIG) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-gold rounded-3xl p-5 w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Motor de IA Expansível</h3>
+        <button id="btnCloseSettings" class="text-emerald-200/70 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-emerald-100/80 leading-relaxed">
+        Por padrão, o aplicativo usa o <strong>Motor CV Local Offline</strong> (análise HSV + variância de luminância + bordas Laplaciano). Você pode configurar uma API externa de visão computacional para uso futuro.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-mono text-emerald-300 uppercase mb-1">Endpoint API (Opcional)</label>
+          <input id="apiEndpointInput" type="url" placeholder="https://seu-servidor/v1/classify" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-xs text-white focus:outline-none focus:border-gold-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-emerald-300 uppercase mb-1">Chave API (Opcional)</label>
+          <input id="apiKeyInput" type="password" placeholder="sk-..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-emerald-500/30 text-xs text-white focus:outline-none focus:border-gold-400" />
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="btnSaveSettings" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-obsidian font-bold text-sm">Salvar</button>
+        <button id="btnResetSettings" class="px-4 py-2.5 rounded-xl glass-card text-emerald-200 text-sm">Usar Offline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-emerald-950/95 border border-gold-400/50 text-xs font-semibold text-gold-200 shadow-2xl max-w-[90vw] text-center"></div>
+
+  <script>
+    /* =====================================================================
+     * EMERALD DETECTOR PRO — Complete Client-Side Engine
+     * Features: Navigation, MediaDevices Camera + Zoom + Torch,
+     * Canvas Pixel-by-Pixel CV Engine (RGB->HSV + Laplacian Edge Density),
+     * IndexedDB Persistence, jsPDF Report Generator, GitHub Pages Exporter.
+     * ===================================================================== */
+
+    const DB_NAME = 'EmeraldDetectorProDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'analyses';
+
+    let db = null;
+    let mediaStream = null;
+    let videoTrack = null;
+    let torchOn = false;
+    let currentAnalysis = null;
+    let activeFilter = 'ALL';
+    let lastUploadedImg = null;
+
+    // --- Toast Helper (replaces alert) ---
+    function showToast(msg, duration = 2800) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    // --- Navigation ---
+    function navigateTo(view) {
+      ['home', 'camera', 'lab', 'history', 'export'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        btn.classList.toggle('text-emerald-400', isActive);
+        btn.classList.toggle('text-emerald-100/60', !isActive);
+      });
+      if (view === 'history') renderHistory();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', () => navigateTo(el.dataset.nav));
+    });
+
+    // --- IndexedDB Initialization ---
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE_NAME)) {
+            d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          updateHomeCount();
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function saveAnalysisToDB(record) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => {
+          updateHomeCount();
+          resolve(true);
+        };
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function getAllAnalyses() {
+      return new Promise((resolve) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.timestamp - a.timestamp));
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function deleteAnalysis(id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => {
+          updateHomeCount();
+          resolve(true);
+        };
+      });
+    }
+
+    function clearAllAnalyses() {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => {
+          updateHomeCount();
+          resolve(true);
+        };
+      });
+    }
+
+    async function updateHomeCount() {
+      const items = await getAllAnalyses();
+      const badge = document.getElementById('homeCountBadge');
+      if (badge) badge.textContent = `${items.length} ${items.length === 1 ? 'salva' : 'salvas'}`;
+    }
+
+    // --- Camera Controls ---
+    const videoEl = document.getElementById('cameraVideo');
+    const previewImg = document.getElementById('previewImage');
+    const placeholder = document.getElementById('cameraPlaceholder');
+    const errorMsg = document.getElementById('cameraErrorMsg');
+    const torchBtn = document.getElementById('btnToggleTorch');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomValue = document.getElementById('zoomValue');
+    const scanLineEl = document.getElementById('scanLineEl');
+
+    async function startCamera() {
+      errorMsg.classList.add('hidden');
+      previewImg.classList.add('hidden');
+      lastUploadedImg = null;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        errorMsg.textContent = 'Câmera indisponível neste navegador. Use HTTPS ou envie uma foto da galeria.';
+        errorMsg.classList.remove('hidden');
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        videoEl.srcObject = mediaStream;
+        videoEl.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        scanLineEl.classList.remove('hidden');
+        videoTrack = mediaStream.getVideoTracks()[0];
+
+        // Check torch capability
+        const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+        if (caps.torch) {
+          torchBtn.classList.remove('hidden');
+        } else {
+          torchBtn.classList.add('hidden');
+        }
+        showToast('Câmera iniciada. Posicione a pedra no centro.');
+      } catch (err) {
+        placeholder.classList.remove('hidden');
+        errorMsg.textContent = 'Permissão negada ou câmera indisponível. Você ainda pode enviar fotos da galeria.';
+        errorMsg.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btnStartCamera').addEventListener('click', startCamera);
+
+    // Zoom slider (Hardware + CSS scale)
+    zoomSlider.addEventListener('input', async (e) => {
+      const z = parseFloat(e.target.value);
+      zoomValue.textContent = `${z.toFixed(1)}x`;
+      videoEl.style.transform = `scale(${z})`;
+      if (videoTrack && videoTrack.applyConstraints && videoTrack.getCapabilities) {
+        const caps = videoTrack.getCapabilities();
+        if (caps.zoom) {
+          try {
+            const mapped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, z));
+            await videoTrack.applyConstraints({ advanced: [{ zoom: mapped }] });
+          } catch (_) {}
+        }
+      }
+    });
+
+    // Torch toggle
+    torchBtn.addEventListener('click', async () => {
+      if (!videoTrack) return;
+      torchOn = !torchOn;
+      try {
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        torchBtn.classList.toggle('bg-gold-500/30', torchOn);
+        showToast(torchOn ? 'Lanterna ativada' : 'Lanterna desativada');
+      } catch (_) {
+        showToast('Lanterna não suportada neste dispositivo');
+      }
+    });
+
+    // Gallery Upload with validation
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Formato inválido. Selecione uma imagem (JPG, PNG, WEBP).');
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        showToast('Imagem muito grande (máx. 15 MB).');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          if (img.width < 120 || img.height < 120) {
+            showToast('Resolução muito baixa. Use uma foto mais nítida.');
+            return;
+          }
+          lastUploadedImg = img;
+          previewImg.src = ev.target.result;
+          previewImg.classList.remove('hidden');
+          videoEl.classList.add('hidden');
+          placeholder.classList.add('hidden');
+          scanLineEl.classList.add('hidden');
+          analyzeImageSource(img);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Capture Snapshot & Analyze
+    document.getElementById('btnCaptureAnalyze').addEventListener('click', () => {
+      if (lastUploadedImg && !previewImg.classList.contains('hidden')) {
+        analyzeImageSource(lastUploadedImg);
+        return;
+      }
+      if (!mediaStream || videoEl.readyState < 2) {
+        showToast('Abra a câmera ou selecione uma foto da galeria primeiro.');
+        return;
+      }
+      analyzeImageSource(videoEl);
+    });
+
+    // --- RGB to HSV helper ---
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      const s = max === 0 ? 0 : d / max;
+      const v = max;
+      if (d !== 0) {
+        switch (max) {
+          case r: h = ((g - b) / d) + (g < b ? 6 : 0); break;
+          case g: h = ((b - r) / d) + 2; break;
+          case b: h = ((r - g) / d) + 4; break;
+        }
+        h *= 60;
+      }
+      return { h, s: s * 100, v: v * 100 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+    }
+
+    // --- Computer Vision Engine (Real Canvas Pixel Analysis) ---
+    async function analyzeImageSource(source) {
+      const canvas = document.getElementById('cvCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      const size = 240;
+      canvas.width = size;
+      canvas.height = size;
+
+      const sw = source.videoWidth || source.naturalWidth || source.width;
+      const sh = source.videoHeight || source.naturalHeight || source.height;
+      const crop = Math.min(sw, sh);
+      const sx = (sw - crop) / 2;
+      const sy = (sh - crop) / 2;
+
+      ctx.drawImage(source, sx, sy, crop, crop, 0, 0, size, size);
+      const thumbDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+      // Analyze central ROI (60% of frame)
+      const roiStart = Math.floor(size * 0.2);
+      const roiSize = Math.floor(size * 0.6);
+      const imgData = ctx.getImageData(roiStart, roiStart, roiSize, roiSize);
+      const data = imgData.data;
+      const totalPixels = roiSize * roiSize;
+
+      let emeraldGreenCount = 0;
+      let yellowGreenCount = 0;
+      let darkGreenCount = 0;
+      let specularCount = 0;
+      let sumR = 0, sumG = 0, sumB = 0;
+      let sumH = 0, sumS = 0, sumV = 0;
+      const luminances = new Float32Array(totalPixels);
+
+      for (let i = 0; i < totalPixels; i++) {
+        const idx = i * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+        const hsv = rgbToHsv(r, g, b);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        luminances[i] = lum;
+
+        sumR += r; sumG += g; sumB += b;
+        sumH += hsv.h; sumS += hsv.s; sumV += hsv.v;
+
+        // Classic emerald hue: bluish-green to vivid green (122°–172°)
+        if (hsv.h >= 122 && hsv.h <= 172 && hsv.s >= 22 && hsv.v >= 16) {
+          emeraldGreenCount++;
+        } else if (hsv.h >= 72 && hsv.h < 122 && hsv.s >= 24 && hsv.v >= 22) {
+          yellowGreenCount++;
+        } else if (hsv.h >= 90 && hsv.h <= 175 && hsv.s >= 14 && hsv.v < 16) {
+          darkGreenCount++;
+        }
+        // Specular highlight / vitreous luster proxy
+        if (hsv.v >= 88 && hsv.s <= 20) specularCount++;
+      }
+
+      const avgR = sumR / totalPixels;
+      const avgG = sumG / totalPixels;
+      const avgB = sumB / totalPixels;
+      const avgHSV = rgbToHsv(avgR, avgG, avgB);
+      const emeraldRatio = (emeraldGreenCount / totalPixels) * 100;
+      const yellowGreenRatio = (yellowGreenCount / totalPixels) * 100;
+      const darkGreenRatio = (darkGreenCount / totalPixels) * 100;
+      const specularRatio = (specularCount / totalPixels) * 100;
+
+      // Luminance variance (apparent transparency / zoning proxy)
+      const meanLum = luminances.reduce((a, b) => a + b, 0) / totalPixels;
+      let lumVarSum = 0;
+      for (let i = 0; i < totalPixels; i++) {
+        lumVarSum += (luminances[i] - meanLum) ** 2;
+      }
+      const lumStd = Math.sqrt(lumVarSum / totalPixels);
+
+      // Laplacian edge variance (fissures, fractures, surface texture/inclusions proxy)
+      let edgeSum = 0;
+      let edgeCount = 0;
+      for (let y = 1; y < roiSize - 1; y++) {
+        for (let x = 1; x < roiSize - 1; x++) {
+          const p = y * roiSize + x;
+          const lap = Math.abs(
+            4 * luminances[p] -
+            luminances[p - 1] - luminances[p + 1] -
+            luminances[p - roiSize] - luminances[p + roiSize]
+          );
+          edgeSum += lap;
+          edgeCount++;
+        }
+      }
+      const edgeDensity = edgeSum / edgeCount;
+
+      // Classification logic (strictly visual heuristic)
+      let classification = 'VERMELHO';
+      let stoneName = 'Características Pouco Compatíveis com Esmeralda';
+      let compatibility = 18;
+      let confidence = 64;
+      let observations = [];
+      let similar = 'Quartzo incolor/marrom, rocha matriz sem cristalização verde, serpentinita ou outros minerais.';
+      let tests = 'Caso suspeite de pedra escondida em matriz, realize limpeza mecânica leve e avaliação visual sob lupa 10x.';
+
+      if (emeraldRatio >= 26 && avgHSV.s >= 24) {
+        classification = 'VERDE';
+        stoneName = 'Possível Berilo Verde / Esmeralda Bruta';
+        compatibility = Math.min(92, Math.round(58 + emeraldRatio * 0.55 + (lumStd > 22 ? 6 : 0)));
+        confidence = Math.min(86, Math.round(52 + emeraldRatio * 0.45));
+        observations.push(`Forte presença de tonalidade verde-esmeralda/azulada (${emeraldRatio.toFixed(1)}% da área analisada).`);
+        observations.push(lumStd > 28 ? 'Boa variação de luminosidade, sugerindo possível translucidez e zoneamento.' : 'Distribuição de cor relativamente uniforme na região central.');
+        observations.push(edgeDensity > 14 ? 'Textura superficial/interna evidente, compatível com fissuras naturais ("jardim") ou faces de cristal bruto.' : 'Superfície lisa ou com baixa densidade de fraturas visíveis — atenção para imitações em vidro.');
+        if (specularRatio > 1.2) observations.push('Reflexos especulares compatíveis com brilho vítreo.');
+        similar = 'Turmalina verde (verdelita), tsavorita, cromo-diopsídio, aventurina e vidro verde.';
+        tests = 'Índice de refração (1.577–1.583), densidade específica (~2.72 g/cm³), filtro Chelsea e exame de inclusões em microscópio.';
+      } else if (yellowGreenRatio >= 22 || emeraldRatio >= 10 || darkGreenRatio >= 30) {
+        classification = 'AMARELO';
+        stoneName = yellowGreenRatio > emeraldRatio
+          ? 'Possível Olivina / Peridoto ou Quartzo Verde'
+          : 'Amostra Inconclusiva (Exige Investigação)';
+        compatibility = Math.min(59, Math.round(35 + emeraldRatio * 0.7 + yellowGreenRatio * 0.35));
+        confidence = Math.min(72, Math.round(44 + (emeraldRatio + yellowGreenRatio) * 0.4));
+        observations.push(`Tonalidade verde moderada ou amarelada (esmeralda: ${emeraldRatio.toFixed(1)}% | verde-amarelado: ${yellowGreenRatio.toFixed(1)}%).`);
+        observations.push(darkGreenRatio >= 30 ? 'Baixa luminosidade impede avaliar transparência com precisão.' : 'A iluminação ou ângulo da foto pode estar influenciando a leitura cromática.');
+        observations.push(`Densidade de textura/bordas medida: ${edgeDensity.toFixed(1)}.`);
+        similar = 'Peridoto, quartzo verde (aventurina), serpentinita, epidoto ou berilo verde-amarelado.';
+        tests = 'Repetir fotografia sob luz natural indireta com fundo neutro; confirmar com refratômetro e polariscópio.';
+      } else {
+        classification = 'VERMELHO';
+        stoneName = 'Amostra Não Compatível Visualmente';
+        compatibility = Math.max(8, Math.round(emeraldRatio * 1.4));
+        confidence = Math.min(82, Math.round(58 + (100 - emeraldRatio) * 0.22));
+        observations.push(`Baixíssima proporção de tonalidade verde-esmeralda na área central (${emeraldRatio.toFixed(1)}%).`);
+        observations.push(`Cor média detectada: H ${Math.round(avgHSV.h)}°, S ${Math.round(avgHSV.s)}%, V ${Math.round(avgHSV.v)}%.`);
+        observations.push('Não há evidências visuais suficientes de berilo verde neste enquadramento.');
+        similar = 'Minerais não verdes, rocha hospedeira predominante ou vidro/plástico colorido fora da faixa espectral.';
+        tests = 'Verifique se a pedra está bem enquadrada e limpa antes de descartar totalmente a amostra.';
+      }
+
+      const transparency = lumStd > 38
+        ? 'Aparentemente translúcida'
+        : lumStd > 22
+          ? 'Semitranslúcida / Zoneada'
+          : 'Aparentemente opaca';
+
+      const luster = specularRatio > 2.2
+        ? 'Brilho vítreo acentuado'
+        : specularRatio > 0.7
+          ? 'Brilho vítreo moderado'
+          : 'Brilho fosco / resinoso';
+
+      const record = {
+        id: 'EMD-' + Date.now(),
+        timestamp: Date.now(),
+        dateStr: new Date().toLocaleString('pt-BR'),
+        thumb: thumbDataUrl,
+        classification,
+        stoneName,
+        compatibility,
+        confidence,
+        hex: rgbToHex(avgR, avgG, avgB),
+        hsvStr: `H:${Math.round(avgHSV.h)}° S:${Math.round(avgHSV.s)}% V:${Math.round(avgHSV.v)}%`,
+        transparency,
+        luster,
+        observations,
+        similar,
+        tests,
+        metrics: { emeraldRatio: +emeraldRatio.toFixed(1), edgeDensity: +edgeDensity.toFixed(1) }
+      };
+
+      currentAnalysis = record;
+      await saveAnalysisToDB(record);
+      renderResult(record);
+      showToast('Análise visual concluída e salva no Histórico!');
+    }
+
+    function renderResult(rec) {
+      const panel = document.getElementById('resultPanel');
+      panel.classList.remove('hidden');
+
+      const badge = document.getElementById('resBadge');
+      badge.textContent = rec.classification;
+      badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase ' + (
+        rec.classification === 'VERDE'
+          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+          : rec.classification === 'AMARELO'
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50'
+            : 'bg-rose-500/20 text-rose-300 border border-rose-400/50'
+      );
+
+      document.getElementById('resStoneName').textContent = rec.stoneName;
+      document.getElementById('resTimestamp').textContent = `${rec.id} • ${rec.dateStr}`;
+      document.getElementById('resThumb').src = rec.thumb;
+      document.getElementById('resCompatText').textContent = `${rec.compatibility}%`;
+      document.getElementById('resCompatBar').style.width = `${rec.compatibility}%`;
+      document.getElementById('resConfText').textContent = `${rec.confidence}%`;
+      document.getElementById('resConfBar').style.width = `${rec.confidence}%`;
+      document.getElementById('resColorSwatch').style.backgroundColor = rec.hex;
+      document.getElementById('resColorHex').textContent = rec.hex.toUpperCase();
+      document.getElementById('resColorHSV').textContent = rec.hsvStr;
+      document.getElementById('resTransparency').textContent = rec.transparency;
+      document.getElementById('resLuster').textContent = rec.luster;
+      document.getElementById('resSimilar').textContent = rec.similar;
+      document.getElementById('resTests').textContent = rec.tests;
+
+      const obsEl = document.getElementById('resObservations');
+      obsEl.innerHTML = rec.observations.map(o => `<li>${o}</li>`).join('');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // --- PDF Report Generation (jsPDF) ---
+    function exportPdfReport(rec) {
+      if (!rec) return;
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('jsPDF indisponível offline. Conecte-se à internet para gerar PDF.');
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFillColor(4, 13, 10);
+        doc.rect(0, 0, 210, 32, 'F');
+        doc.setTextColor(212, 175, 55);
+        doc.setFontSize(16);
+        doc.text('EMERALD DETECTOR PRO', 14, 15);
+        doc.setTextColor(167, 243, 208);
+        doc.setFontSize(10);
+        doc.text(`Relatorio Preliminar de Triagem Visual • ${rec.id}`, 14, 23);
+
+        doc.setTextColor(20, 20, 20);
+        doc.setFontSize(12);
+        doc.text(`Classificacao: ${rec.classification}`, 14, 45);
+        doc.text(`Nome provavel: ${rec.stoneName}`, 14, 53);
+        doc.setFontSize(10);
+        doc.text(`Data/Hora: ${rec.dateStr}`, 14, 61);
+        doc.text(`Compatibilidade visual: ${rec.compatibility}%`, 14, 68);
+        doc.text(`Confianca do modelo visual: ${rec.confidence}% (NAO e probabilidade de autenticidade)`, 14, 75);
+        doc.text(`Cor predominante: ${rec.hex.toUpperCase()} (${rec.hsvStr})`, 14, 82);
+        doc.text(`Transparencia aparente: ${rec.transparency} | Brilho: ${rec.luster}`, 14, 89);
+
+        if (rec.thumb) {
+          doc.addImage(rec.thumb, 'JPEG', 150, 40, 44, 44);
+        }
+
+        doc.setFontSize(11);
+        doc.text('Caracteristicas observadas:', 14, 104);
+        doc.setFontSize(9.5);
+        let y = 112;
+        rec.observations.forEach(obs => {
+          const lines = doc.splitTextToSize(`• ${obs}`, 180);
+          doc.text(lines, 14, y);
+          y += lines.length * 5.5;
+        });
+
+        doc.setFontSize(11);
+        doc.text('Possiveis minerais semelhantes:', 14, y + 6);
+        doc.setFontSize(9.5);
+        doc.text(doc.splitTextToSize(rec.similar, 180), 14, y + 13);
+
+        doc.setFontSize(11);
+        doc.text('Testes laboratoriais recomendados:', 14, y + 28);
+        doc.setFontSize(9.5);
+        doc.text(doc.splitTextToSize(rec.tests, 180), 14, y + 35);
+
+        doc.setTextColor(120, 40, 40);
+        doc.setFontSize(8.5);
+        doc.text('AVISO CIENTIFICO: Fotografias nao confirmam autenticidade mineralogica. Procure um gemologo certificado.', 14, 282);
+
+        doc.save(`${rec.id}_Emerald_Detector_Pro.pdf`);
+        showToast('Relatório PDF baixado!');
+      } catch (err) {
+        showToast('Erro ao gerar PDF.');
+      }
+    }
+
+    document.getElementById('btnExportCurrentPdf').addEventListener('click', () => exportPdfReport(currentAnalysis));
+
+    // --- Educational Lab Reference Data ---
+    const labTopics = [
+      {
+        title: 'Índice de Refração (IR)',
+        value: '1.577 – 1.583',
+        desc: 'Medido com refratômetro gemológico. O berilo (esmeralda) apresenta dupla refração uniaxial negativa, ajudando a separar rapidamente vidro, quartzo e turmalina.'
+      },
+      {
+        title: 'Densidade Específica',
+        value: '2.67 – 2.78 g/cm³',
+        desc: 'Determinada em balança hidrostática. Esmeraldas naturais geralmente flutuam ou afundam lentamente em líquidos pesados calibrados de forma distinta da turmalina (~3.06) e coríndon (~4.00).'
+      },
+      {
+        title: 'Birefringência',
+        value: '0.005 – 0.009',
+        desc: 'Diferença entre os dois índices de refração. Valores baixos e consistentes são típicos do berilo verde.'
+      },
+      {
+        title: 'Inclusões Internas ("Jardim")',
+        value: 'Trifásicas / Fissuras',
+        desc: 'Observadas sob microscópio binocular. Esmeraldas naturais costumam exibir inclusões sólidas, líquidas e gasosas (trifásicas) que contam a história geológica da gema.'
+      },
+      {
+        title: 'Espectroscopia',
+        value: 'Bandas Cr³⁺ / V³⁺',
+        desc: 'O espectroscópio identifica linhas de absorção características no vermelho devido ao cromo e vanádio, confirmando o agente cromóforo natural da esmeralda.'
+      },
+      {
+        title: 'Natural vs. Sintética vs. Imitações',
+        value: 'Comparação Crítica',
+        desc: 'Sintéticas (fluxo ou hidrotermal) têm composição idêntica, mas inclusões diferentes. Imitações (vidro, quartzo tingido, dupletos) possuem IR, densidade e bolhas distintos.'
+      }
+    ];
+
+    function renderLabAccordion() {
+      const container = document.getElementById('labAccordion');
+      container.innerHTML = labTopics.map((t, i) => `
+        <details class="glass-card rounded-2xl group" ${i === 0 ? 'open' : ''}>
+          <summary class="list-none cursor-pointer p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">${t.title}</h3>
+              <span class="text-[11px] font-mono text-gold-300">${t.value}</span>
+            </div>
+            <span class="text-emerald-400 transition group-open:rotate-180">▾</span>
+          </summary>
+          <div class="px-4 pb-4 text-xs text-emerald-100/80 leading-relaxed border-t border-emerald-500/15 pt-3">
+            ${t.desc}
+          </div>
+        </details>
+      `).join('');
+    }
+
+    // --- History Rendering ---
+    document.querySelectorAll('.hist-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.hist-filter').forEach(b => {
+          const act = b.dataset.filter === activeFilter;
+          b.className = act
+            ? 'hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-obsidian'
+            : 'hist-filter px-3.5 py-1.5 rounded-full text-xs font-bold glass-card text-emerald-200';
+        });
+        renderHistory();
+      });
+    });
+
+    async function renderHistory() {
+      const list = document.getElementById('historyList');
+      const all = await getAllAnalyses();
+      const filtered = activeFilter === 'ALL' ? all : all.filter(i => i.classification === activeFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-xs text-emerald-200/70">Nenhuma análise encontrada neste filtro.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(rec => `
+        <div class="glass-card rounded-2xl p-3.5 flex gap-3 items-center">
+          <img src="${rec.thumb}" alt="Amostra" class="w-16 h-16 rounded-xl object-cover border border-emerald-500/30 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                rec.classification === 'VERDE' ? 'bg-emerald-500/20 text-emerald-300' :
+                rec.classification === 'AMARELO' ? 'bg-amber-500/20 text-amber-300' :
+                'bg-rose-500/20 text-rose-300'
+              }">${rec.classification}</span>
+              <span class="text-[10px] font-mono text-emerald-300/60 truncate">${rec.dateStr}</span>
+            </div>
+            <p class="text-xs font-bold text-white truncate mt-1">${rec.stoneName}</p>
+            <p class="text-[11px] font-mono text-gold-300/80">Compat.: ${rec.compatibility}% • Conf.: ${rec.confidence}%</p>
+            <div class="flex gap-2 mt-2">
+              <button onclick="viewSaved('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Abrir</button>
+              <button onclick="pdfSaved('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-gold-500/20 text-gold-300 text-[10px] font-bold">PDF</button>
+              <button onclick="removeSaved('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-[10px] font-bold">Excluir</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.viewSaved = async (id) => {
+      const rec = (await getAllAnalyses()).find(i => i.id === id);
+      if (rec) {
+        currentAnalysis = rec;
+        navigateTo('camera');
+        renderResult(rec);
+      }
+    };
+    window.pdfSaved = async (id) => {
+      const rec = (await getAllAnalyses()).find(i => i.id === id);
+      if (rec) exportPdfReport(rec);
+    };
+    window.removeSaved = async (id) => {
+      await deleteAnalysis(id);
+      renderHistory();
+      showToast('Registro excluído.');
+    };
+
+    document.getElementById('btnClearHistory').addEventListener('click', async () => {
+      await clearAllAnalyses();
+      renderHistory();
+      showToast('Histórico local limpo.');
+    });
+
+    // --- Export GitHub Pages Files ---
+    const exportFiles = [
+      {
+        name: 'index.html',
+        desc: 'Aplicativo completo pronto para GitHub Pages (arquivo atual).',
+        content: () => '<!DOCTYPE html>\n' + document.documentElement.outerHTML
+      },
+      {
+        name: 'manifest.json',
+        desc: 'Manifesto PWA para instalação na tela inicial (Android/iOS).',
+        content: () => JSON.stringify({
+          name: 'EMERALD DETECTOR PRO',
+          short_name: 'Emerald Pro',
+          description: 'Triagem visual preliminar de esmeraldas brutas por visão computacional.',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#040d0a',
+          theme_color: '#040d0a',
+          icons: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }
+          ]
+        }, null, 2)
+      },
+      {
+        name: 'README.md',
+        desc: 'Documentação e instruções de publicação no GitHub Pages.',
+        content: () => `# EMERALD DETECTOR PRO\n\nAplicativo PWA de triagem visual preliminar de esmeraldas brutas.\n\n## Publicação no GitHub Pages\n1. Crie um repositório público no GitHub.\n2. Envie \`index.html\`, \`manifest.json\`, \`README.md\` e \`LICENSE\`.\n3. Vá em **Settings → Pages** e selecione a branch \`main\`.\n4. Acesse o link HTTPS gerado no celular e instale na tela inicial.\n\n## Aviso Científico\nUma fotografia não confirma autenticidade mineralógica. Confirme sempre em laboratório gemológico.`
+      },
+      {
+        name: 'LICENSE',
+        desc: 'Licença MIT de código aberto.',
+        content: () => `MIT License\n\nCopyright (c) ${new Date().getFullYear()} Emerald Detector Pro\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files...`
+      }
+    ];
+
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Arquivo ${filename} baixado!`);
+    }
+
+    function renderExportList() {
+      const container = document.getElementById('exportFilesList');
+      container.innerHTML = exportFiles.map((f, i) => `
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h4 class="text-sm font-mono font-bold text-emerald-300">${f.name}</h4>
+            <p class="text-[11px] text-emerald-100/70 mt-0.5">${f.desc}</p>
+          </div>
+          <button onclick="dlExport(${i})" class="px-3.5 py-2 rounded-xl bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-bold shrink-0 active:scale-95">
+            Baixar
+          </button>
+        </div>
+      `).join('');
+    }
+    window.dlExport = (idx) => {
+      const f = exportFiles[idx];
+      downloadTextFile(f.name, f.content());
+    };
+
+    // --- Settings Modal ---
+    const modal = document.getElementById('settingsModal');
+    document.getElementById('btnOpenSettings').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('btnCloseSettings').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('btnSaveSettings').addEventListener('click', () => {
+      localStorage.setItem('edp_api_endpoint', document.getElementById('apiEndpointInput').value.trim());
+      modal.classList.add('hidden');
+      showToast('Configurações salvas.');
+    });
+    document.getElementById('btnResetSettings').addEventListener('click', () => {
+      localStorage.removeItem('edp_api_endpoint');
+      document.getElementById('apiEndpointInput').value = '';
+      document.getElementById('apiKeyInput').value = '';
+      modal.classList.add('hidden');
+      showToast('Modo Offline (CV Local) ativo.');
+    });
+
+    // --- Boot ---
+    window.addEventListener('load', () => {
+      initDB();
+      renderLabAccordion();
+      renderExportList();
+      const savedEndpoint = localStorage.getItem('edp_api_endpoint');
+      if (savedEndpoint) document.getElementById('apiEndpointInput').value = savedEndpoint;
+    });
+  </script>
+</body>
+</html>
