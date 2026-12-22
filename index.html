@@ -1,0 +1,573 @@
+import os, zipfile, textwrap, math
+from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+
+base = "/mnt/data/Emerald_Detector_Pro"
+os.makedirs(base, exist_ok=True)
+os.makedirs(f"{base}/assets", exist_ok=True)
+os.makedirs(f"{base}/icons", exist_ok=True)
+
+# Create a custom emerald specimen illustration for the app hero.
+W, H = 1200, 800
+img = Image.new("RGB", (W, H), (5, 18, 16))
+pix = img.load()
+for y in range(H):
+    for x in range(W):
+        glow = max(0, 1 - math.sqrt(((x-600)/850)**2 + ((y-370)/650)**2))
+        pix[x,y] = (int(4+5*glow), int(17+18*glow), int(15+14*glow))
+# subtle background specks
+d = ImageDraw.Draw(img, "RGBA")
+rng = np.random.default_rng(12)
+for _ in range(500):
+    x, y = int(rng.integers(0,W)), int(rng.integers(0,H))
+    r = int(rng.integers(1,3))
+    d.ellipse((x-r,y-r,x+r,y+r), fill=(100,180,140,int(rng.integers(10,35))))
+# gemstone polygon with facets
+cx, cy = 600, 390
+outer = [(cx-260,cy-110),(cx-120,cy-245),(cx+115,cy-230),(cx+275,cy-65),(cx+210,cy+190),(cx+30,cy+275),(cx-205,cy+185),(cx-285,cy+10)]
+d.polygon(outer, fill=(5,92,59,255), outline=(90,218,154,255))
+# facets
+facets = [
+    ([(cx-260,cy-110),(cx-120,cy-245),(cx-45,cy-45),(cx-170,cy+10)],(8,135,82,255)),
+    ([(cx-120,cy-245),(cx+115,cy-230),(cx+40,cy-55),(cx-45,cy-45)],(20,170,103,255)),
+    ([(cx+115,cy-230),(cx+275,cy-65),(cx+125,cy+20),(cx+40,cy-55)],(5,112,72,255)),
+    ([(cx+275,cy-65),(cx+210,cy+190),(cx+65,cy+105),(cx+125,cy+20)],(3,83,56,255)),
+    ([(cx+210,cy+190),(cx+30,cy+275),(cx-25,cy+105),(cx+65,cy+105)],(6,128,78,255)),
+    ([(cx+30,cy+275),(cx-205,cy+185),(cx-170,cy+10),(cx-25,cy+105)],(4,96,64,255)),
+    ([(cx-205,cy+185),(cx-285,cy+10),(cx-170,cy+10)],(8,121,75,255)),
+    ([(cx-170,cy+10),(cx-45,cy-45),(cx+40,cy-55),(cx+65,cy+105),(cx-25,cy+105)],(12,150,91,255))
+]
+for pts,col in facets:
+    d.polygon(pts, fill=col, outline=(75,190,128,180))
+# highlight streaks
+d.line([(cx-105,cy-185),(cx-45,cy-75),(cx-85,cy-15)], fill=(160,255,198,180), width=8)
+d.line([(cx+65,cy-190),(cx+145,cy-90)], fill=(115,236,165,140), width=5)
+# vignette and slight blur glow
+img = img.filter(ImageFilter.GaussianBlur(0.25))
+img.save(f"{base}/assets/emerald-specimen.png", optimize=True)
+
+# App icons
+for size in (192, 512):
+    icon = Image.new("RGB",(size,size),(4,22,18))
+    dr = ImageDraw.Draw(icon)
+    m=size*0.16
+    pts=[(size*.5,m),(size*.82,size*.34),(size*.72,size*.76),(size*.5,size*.9),(size*.26,size*.74),(size*.16,size*.34)]
+    dr.polygon(pts, fill=(9,130,82), outline=(215,176,91), width=max(2,size//80))
+    dr.polygon([(size*.5,m),(size*.5,size*.48),(size*.16,size*.34)], fill=(24,177,108))
+    dr.polygon([(size*.5,m),(size*.82,size*.34),(size*.5,size*.48)], fill=(5,94,62))
+    dr.polygon([(size*.16,size*.34),(size*.5,size*.48),(size*.26,size*.74)], fill=(5,110,70))
+    dr.polygon([(size*.82,size*.34),(size*.5,size*.48),(size*.72,size*.76)], fill=(3,77,54))
+    dr.polygon([(size*.26,size*.74),(size*.5,size*.48),(size*.5,size*.9)], fill=(7,91,60))
+    dr.polygon([(size*.72,size*.76),(size*.5,size*.48),(size*.5,size*.9)], fill=(3,66,48))
+    icon.save(f"{base}/icons/icon-{size}.png", optimize=True)
+
+files = {}
+
+files["index.html"] = r'''<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061713">
+  <meta name="description" content="Ferramenta de triagem visual preliminar de esmeraldas e minerais verdes.">
+  <title>Emerald Detector Pro</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Emerald Detector Pro - início">
+        <span class="brand-mark">◆</span>
+        <span><b>EMERALD</b><small>DETECTOR PRO</small></span>
+      </a>
+      <div class="top-status"><span class="status-dot"></span> SISTEMA LOCAL ATIVO</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> LABORATÓRIO GEMOLÓGICO DIGITAL</div>
+          <h1>Descubra o que<br> sua pedra <em>pode ser.</em></h1>
+          <p>Triagem visual inteligente para esmeraldas brutas e outros minerais verdes. Registre, compare e acompanhe suas amostras.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="startAnalysis">＋ NOVA ANÁLISE</button>
+            <button class="btn btn-outline" id="openHistoryTop">VER HISTÓRICO</button>
+          </div>
+          <div class="hero-note"><span>⌁</span> Análise preliminar • Não substitui laudo gemológico</div>
+        </div>
+        <div class="hero-art">
+          <img src="assets/emerald-specimen.png" alt="Ilustração de uma esmeralda bruta verde">
+          <div class="specimen-tag"><span>AMOSTRA</span><b>EM-001</b><small>REFERÊNCIA VISUAL</small></div>
+          <div class="art-ring"></div>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Resumo do aplicativo">
+        <div class="metric"><span class="metric-icon">◈</span><div><b id="totalAnalyses">0</b><small>ANÁLISES SALVAS</small></div></div>
+        <div class="metric"><span class="metric-icon">◎</span><div><b>VISUAL</b><small>TIPO DE TRIAGEM</small></div></div>
+        <div class="metric"><span class="metric-icon">⌂</span><div><b>LOCAL</b><small>DADOS NO DISPOSITIVO</small></div></div>
+      </section>
+
+      <section class="workspace" id="analysisSection">
+        <div class="section-heading">
+          <div><div class="eyebrow">01 / CAPTURA E TRIAGEM</div><h2>Analisar amostra</h2></div>
+          <span class="section-chip">MÓDULO DE IMAGEM</span>
+        </div>
+        <div class="analysis-grid">
+          <div class="capture-panel panel">
+            <div class="panel-head"><div><span class="panel-kicker">ENTRADA DE IMAGEM</span><h3>Captura da amostra</h3></div><span class="live-pill"><i></i> PRONTO</span></div>
+            <div class="camera-stage" id="cameraStage">
+              <div class="camera-placeholder" id="cameraPlaceholder">
+                <div class="camera-symbol">⌗</div>
+                <b>Nenhuma imagem selecionada</b>
+                <span>Fotografe ou escolha uma imagem da galeria.</span>
+              </div>
+              <video id="cameraVideo" autoplay playsinline muted hidden></video>
+              <img id="previewImage" alt="Pré-visualização da amostra" hidden>
+              <div class="camera-overlay" id="cameraOverlay" hidden><span>● REC</span><span>AMOSTRA / VISUAL</span></div>
+            </div>
+            <div class="capture-buttons">
+              <button class="btn btn-primary" id="cameraButton">◎ ABRIR CÂMERA</button>
+              <label class="btn btn-outline file-label" for="imageInput">↑ ENVIAR FOTO</label>
+              <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden>
+              <button class="btn btn-quiet" id="captureButton" disabled>CAPTURAR</button>
+            </div>
+            <div class="zoom-row"><label for="zoomRange">ZOOM DA PRÉVIA</label><input type="range" id="zoomRange" min="1" max="3" step=".1" value="1"><b id="zoomValue">1.0×</b></div>
+            <div class="tips">
+              <b>Para uma foto melhor</b>
+              <ul><li>Use luz branca difusa, sem reflexos fortes.</li><li>Limpe a lente e mantenha a pedra em foco.</li><li>Inclua a pedra inteira e, se possível, várias faces.</li><li>Evite filtros, flash estourado e fundos verdes.</li></ul>
+            </div>
+          </div>
+
+          <div class="result-panel panel">
+            <div class="panel-head"><div><span class="panel-kicker">02 / RESULTADO</span><h3>Relatório da triagem</h3></div><span class="report-id" id="reportId">AGUARDANDO</span></div>
+            <div class="empty-result" id="emptyResult">
+              <div class="empty-gem">◇</div><b>Aguardando amostra</b>
+              <p>Adicione uma fotografia para iniciar a avaliação das características visuais.</p>
+            </div>
+            <div id="resultContent" hidden>
+              <div class="classification" id="classification">
+                <span class="class-icon" id="classIcon">◇</span>
+                <div><small>CLASSIFICAÇÃO VISUAL</small><b id="classLabel">INCONCLUSIVO</b></div>
+                <span class="class-score" id="classScore">--</span>
+              </div>
+              <div class="candidate"><small>NOME PROVÁVEL / HIPÓTESE</small><h2 id="stoneName">Mineral verde não identificado</h2><p id="stoneSummary"></p></div>
+              <div class="confidence">
+                <div><span>Compatibilidade visual estimada</span><b id="confidenceValue">0%</b></div>
+                <div class="progress"><i id="confidenceBar"></i></div>
+                <small>Índice heurístico de semelhança da imagem; não é probabilidade de autenticidade.</small>
+              </div>
+              <div class="data-grid">
+                <div><small>COR PREDOMINANTE</small><b id="colorValue">—</b></div>
+                <div><small>TRANSPARÊNCIA APARENTE</small><b id="transparencyValue">Não avaliável</b></div>
+                <div><small>TONALIDADE VERDE</small><b id="greenValue">—</b></div>
+                <div><small>QUALIDADE DA FOTO</small><b id="photoQuality">—</b></div>
+              </div>
+              <div class="observations"><h4>CARACTERÍSTICAS OBSERVADAS</h4><ul id="observationsList"></ul></div>
+              <div class="observations similar"><h4>MINERAIS SEMELHANTES A CONSIDERAR</h4><p id="similarList"></p></div>
+              <div class="recommendation"><span>✦</span><div><b>Próxima etapa recomendada</b><p id="recommendationText"></p></div></div>
+              <div class="result-actions">
+                <button class="btn btn-primary" id="saveAnalysis">SALVAR NO HISTÓRICO</button>
+                <button class="btn btn-outline" id="printReport">GERAR PDF</button>
+              </div>
+            </div>
+            <p class="disclaimer">IMPORTANTE: fotografias não revelam composição química, índice de refração ou densidade. Nenhum resultado desta tela confirma uma esmeralda natural ou sintética.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="education" id="educationSection">
+        <div class="section-heading"><div><div class="eyebrow">03 / CONHECIMENTO GEMOLÓGICO</div><h2>O que confirma uma esmeralda?</h2></div><span class="section-chip">GUIA TÉCNICO</span></div>
+        <p class="section-intro">A identificação confiável exige observações e medições feitas com instrumentos adequados. Conheça os exames usados por profissionais.</p>
+        <div class="edu-grid">
+          <article class="edu-card"><span>01</span><div class="edu-icon">⌁</div><h3>Índice de refração</h3><p>Mede como a luz muda de direção ao atravessar o material. É obtido com refratômetro gemológico.</p></article>
+          <article class="edu-card"><span>02</span><div class="edu-icon">◉</div><h3>Densidade específica</h3><p>Compara a massa do material com o volume de água deslocado, usando método apropriado.</p></article>
+          <article class="edu-card"><span>03</span><div class="edu-icon">✧</div><h3>Birefringência</h3><p>Diferença entre índices de refração em direções distintas. É avaliada com instrumentos ópticos.</p></article>
+          <article class="edu-card"><span>04</span><div class="edu-icon">⌕</div><h3>Inclusões internas</h3><p>Características internas observadas com lupa ou microscópio. Podem ajudar a diferenciar origens e tratamentos.</p></article>
+          <article class="edu-card"><span>05</span><div class="edu-icon">〰</div><h3>Espectroscopia</h3><p>Analisa a interação da luz com o material e pode fornecer evidências sobre elementos cromóforos.</p></article>
+          <article class="edu-card"><span>06</span><div class="edu-icon">◇</div><h3>Natural, sintética ou imitação</h3><p>Esmeraldas sintéticas têm composição semelhante à natural. Vidro, quartzo, fluorita e outras gemas verdes podem imitá-la.</p></article>
+        </div>
+        <div class="lab-warning"><span>!</span><p><b>O celular não executa esses exames.</b> Câmera, flash e processamento de imagem não substituem refratômetro, balança hidrostática, polariscópio, microscópio ou espectrômetro.</p></div>
+      </section>
+
+      <section class="history-section" id="historySection">
+        <div class="section-heading"><div><div class="eyebrow">04 / ARQUIVO LOCAL</div><h2>Histórico de amostras</h2></div><button class="btn btn-outline btn-small" id="clearHistory">LIMPAR HISTÓRICO</button></div>
+        <div id="historyList" class="history-list"><div class="history-empty">Nenhuma análise salva neste dispositivo.</div></div>
+      </section>
+    </main>
+    <footer><div class="footer-brand">◆ EMERALD DETECTOR PRO</div><p>Ferramenta de triagem visual preliminar. Não é um laboratório gemológico nem emite certificação.</p><span>VERSÃO 1.0.0 • DADOS ARMAZENADOS LOCALMENTE</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>'''
+
+files["style.css"] = r'''@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--bg:#061713;--bg2:#091f19;--panel:#0b211b;--panel2:#0d2921;--line:rgba(151,190,164,.15);--text:#edf5ee;--muted:#91a99a;--green:#35c982;--green2:#138b5b;--gold:#c9a65c;--red:#e06e69;--yellow:#e2bd62;--mono:'DM Mono',monospace;--sans:'Manrope',Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 4%,rgba(20,100,68,.18),transparent 34%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}.app-shell{max-width:1440px;margin:auto;padding:0 5.2%}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;letter-spacing:2px}.brand-mark{font-size:34px;color:var(--gold)}.brand b{display:block;font-size:15px;font-weight:800}.brand small{display:block;font:10px var(--mono);letter-spacing:3.2px;color:var(--muted);margin-top:3px}.top-status,.eyebrow,.section-chip,.panel-kicker,.report-id,.metric small,.zoom-row label,.data-grid small,.observations h4,.disclaimer,footer>span{font:10px var(--mono);letter-spacing:1.2px}.top-status{color:var(--muted)}.status-dot,.eyebrow span{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:8px;box-shadow:0 0 12px var(--green)}
+.hero{min-height:460px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px;padding:52px 0 42px}.eyebrow{color:var(--gold);margin-bottom:17px}.hero h1{font-size:clamp(38px,5vw,66px);line-height:1.08;letter-spacing:-2.8px;margin:0 0 20px;font-weight:700}.hero h1 em{font-style:normal;color:var(--green)}.hero-copy>p{color:#a9beb1;line-height:1.8;max-width:510px;font-size:14px}.hero-actions{display:flex;gap:10px;margin:28px 0 20px;flex-wrap:wrap}.btn{border:1px solid transparent;border-radius:5px;padding:13px 18px;font:11px var(--mono);letter-spacing:.7px;cursor:pointer;transition:.2s;min-height:44px}.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}.btn-primary{background:linear-gradient(135deg,#27b977,#0c8051);color:#031a11;box-shadow:0 8px 25px rgba(20,160,99,.16);font-weight:500}.btn-outline{border-color:rgba(201,166,92,.48);background:transparent;color:#e5d2a4}.btn-quiet{background:rgba(255,255,255,.04);color:var(--muted);border-color:var(--line)}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}.hero-note{font:10px var(--mono);color:var(--muted)}.hero-note span{color:var(--green);font-size:17px;vertical-align:middle;margin-right:6px}.hero-art{height:360px;position:relative;display:flex;align-items:center;justify-content:center}.hero-art img{width:100%;height:100%;object-fit:cover;border-radius:9px;border:1px solid rgba(201,166,92,.23);opacity:.92;mask-image:linear-gradient(90deg,transparent 0%,black 18%,black 90%,transparent 100%)}.art-ring{position:absolute;width:260px;height:260px;border:1px solid rgba(201,166,92,.24);border-radius:50%;pointer-events:none}.specimen-tag{position:absolute;right:8%;bottom:22px;background:rgba(4,20,15,.88);border:1px solid rgba(201,166,92,.35);padding:12px 16px;display:grid;gap:4px}.specimen-tag span,.specimen-tag small{font:9px var(--mono);color:var(--muted);letter-spacing:1.3px}.specimen-tag b{font:16px var(--mono);color:var(--gold)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);background:rgba(10,33,25,.75);margin:0 0 76px}.metric{display:flex;align-items:center;gap:15px;padding:19px 25px;border-right:1px solid var(--line)}.metric:last-child{border:0}.metric-icon{font-size:25px;color:var(--gold)}.metric b{display:block;font:16px var(--mono);letter-spacing:1px}.metric small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.workspace,.education,.history-section{padding-bottom:76px;scroll-margin-top:20px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:22px}.section-heading .eyebrow{margin-bottom:8px}.section-heading h2{font-size:29px;letter-spacing:-1px;margin:0}.section-chip{color:var(--muted);border:1px solid var(--line);padding:8px 10px}.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:linear-gradient(145deg,rgba(13,41,32,.96),rgba(8,28,22,.96));border:1px solid var(--line);border-radius:8px;padding:22px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.panel-kicker{color:var(--gold);font-size:9px}.panel h3{font-size:18px;margin:6px 0 0}.live-pill{font:9px var(--mono);color:var(--green);border:1px solid rgba(53,201,130,.25);padding:6px 8px}.live-pill i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px}.camera-stage{height:275px;background:#04110e;border:1px dashed rgba(119,164,136,.32);border-radius:5px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}.camera-placeholder{text-align:center;padding:20px}.camera-symbol{font-size:48px;color:var(--green);margin-bottom:12px}.camera-placeholder b{display:block;font-size:13px}.camera-placeholder span{display:block;color:var(--muted);font-size:11px;margin-top:7px}.camera-stage video,.camera-stage>img{width:100%;height:100%;object-fit:contain;transform-origin:center}.camera-overlay{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;font:9px var(--mono);color:#d9f7e4;text-shadow:0 1px 5px #000}.camera-overlay span:first-child{color:#ff827a}.capture-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.capture-buttons .btn{flex:1;padding:11px 9px;font-size:10px}.file-label{display:flex;align-items:center;justify-content:center}.zoom-row{display:flex;align-items:center;gap:12px;color:var(--muted);margin:12px 0 18px}.zoom-row label{font-size:9px}.zoom-row input{flex:1;accent-color:var(--green);min-width:50px}.zoom-row b{font:11px var(--mono);color:var(--green);width:36px}.tips{background:rgba(4,17,13,.55);padding:14px 16px;border-left:2px solid var(--gold)}.tips>b{font-size:11px;color:#e5d2a4}.tips ul{padding-left:16px;margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.9}
+.report-id{color:var(--muted);font-size:9px}.empty-result{min-height:410px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}.empty-gem{font-size:70px;color:rgba(53,201,130,.45);margin-bottom:14px}.empty-result b{font-size:15px}.empty-result p{max-width:260px;color:var(--muted);font-size:11px;line-height:1.7}.classification{display:flex;align-items:center;gap:12px;padding:12px;background:rgba(226,189,98,.07);border:1px solid rgba(226,189,98,.2);border-radius:4px}.classification.green{background:rgba(53,201,130,.08);border-color:rgba(53,201,130,.3)}.classification.red{background:rgba(224,110,105,.08);border-color:rgba(224,110,105,.3)}.class-icon{font-size:24px;color:var(--yellow)}.classification.green .class-icon{color:var(--green)}.classification.red .class-icon{color:var(--red)}.classification small{display:block;font:9px var(--mono);color:var(--muted);letter-spacing:1px}.classification b{display:block;font:12px var(--mono);margin-top:4px}.class-score{margin-left:auto;font:10px var(--mono);color:var(--muted)}.candidate{padding:17px 0 12px}.candidate>small{font:9px var(--mono);letter-spacing:1px;color:var(--gold)}.candidate h2{font-size:22px;margin:6px 0}.candidate p{font-size:11px;line-height:1.65;color:var(--muted);margin:0}.confidence{padding:13px 0;border-top:1px solid var(--line)}.confidence>div:first-child{display:flex;justify-content:space-between;font-size:10px}.confidence b{font:12px var(--mono);color:var(--green)}.progress{height:5px;background:#1c382d;margin:10px 0 7px;border-radius:10px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#14784e,#48d796);transition:width .5s}.confidence>small{font-size:9px;color:var(--muted);line-height:1.5}.data-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-bottom:0}.data-grid>div{padding:11px;border-bottom:1px solid var(--line)}.data-grid>div:nth-child(odd){border-right:1px solid var(--line)}.data-grid small{display:block;font-size:8px;color:var(--muted);margin-bottom:6px}.data-grid b{font-size:11px;font-weight:600}.observations{padding:14px 0 8px}.observations h4{color:var(--gold);font-size:9px;margin:0 0 9px}.observations ul{padding-left:17px;margin:0;color:#b8cbbf;font-size:10px;line-height:1.8}.observations p{font-size:10px;color:#b8cbbf;line-height:1.7;margin:0}.recommendation{display:flex;gap:10px;padding:12px;background:rgba(201,166,92,.08);border:1px solid rgba(201,166,92,.17);margin:8px 0 13px}.recommendation>span{font-size:20px;color:var(--gold)}.recommendation b{font-size:10px;color:#e7d5aa}.recommendation p{font-size:10px;color:var(--muted);line-height:1.6;margin:5px 0 0}.result-actions{display:flex;gap:8px}.result-actions .btn{flex:1;font-size:9px;padding:10px 7px}.disclaimer{font-size:8px;color:#839b8c;line-height:1.7;margin:15px 0 0;letter-spacing:.4px}
+.section-intro{color:var(--muted);font-size:12px;line-height:1.8;max-width:700px;margin:-8px 0 22px}.edu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.edu-card{position:relative;background:var(--panel);border:1px solid var(--line);padding:20px;min-height:190px}.edu-card>span{position:absolute;right:16px;top:15px;font:10px var(--mono);color:var(--gold)}.edu-icon{font-size:25px;color:var(--green);margin-bottom:12px}.edu-card h3{font-size:13px;margin:0 0 8px}.edu-card p{font-size:10px;line-height:1.8;color:var(--muted);margin:0}.lab-warning{display:flex;gap:13px;align-items:center;margin-top:15px;padding:13px 16px;border:1px solid rgba(226,189,98,.2);background:rgba(226,189,98,.05)}.lab-warning>span{width:23px;height:23px;border:1px solid var(--gold);color:var(--gold);border-radius:50%;display:grid;place-items:center;font:12px var(--mono);flex:none}.lab-warning p{font-size:10px;line-height:1.7;color:var(--muted);margin:0}.lab-warning b{color:#e5d2a4}
+.history-list{display:grid;gap:9px}.history-empty{padding:30px;text-align:center;border:1px dashed var(--line);color:var(--muted);font-size:11px}.history-item{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:11px;background:var(--panel);border:1px solid var(--line)}.history-item img{width:72px;height:65px;object-fit:cover;background:#04110e;border-radius:3px}.history-item b{display:block;font-size:12px}.history-item small{display:block;color:var(--muted);font:9px var(--mono);margin-top:5px}.history-item .history-status{font:9px var(--mono);color:var(--yellow)}.history-controls{display:flex;gap:6px}.history-controls button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:7px 9px;font:9px var(--mono);cursor:pointer}.history-controls button:hover{border-color:var(--gold);color:var(--gold)}.btn-small{padding:9px 12px;font-size:9px}
+footer{border-top:1px solid var(--line);padding:25px 0 35px;text-align:center}footer .footer-brand{font:11px var(--mono);letter-spacing:2px;color:var(--gold)}footer p{font-size:10px;color:var(--muted)}footer>span{font-size:8px;color:#6d8879}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#d6f4e1;color:#092418;padding:11px 18px;border-radius:4px;font-size:11px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:20;box-shadow:0 8px 30px #0006}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.app-shell{padding:0 4%}.hero{grid-template-columns:1fr  .8fr;min-height:390px}.hero-art{height:280px}.analysis-grid{grid-template-columns:1fr}.edu-grid{grid-template-columns:repeat(2,1fr)}.metrics{margin-bottom:55px}}
+@media(max-width:600px){.topbar{height:68px}.top-status{font-size:8px}.brand b{font-size:12px}.brand small{font-size:8px}.hero{display:flex;flex-direction:column;align-items:stretch;padding:38px 0 25px;gap:5px}.hero h1{font-size:43px}.hero-art{height:220px;order:-1}.hero-copy>p{font-size:12px}.hero-actions .btn{flex:1;padding:12px 8px;font-size:9px}.metrics{grid-template-columns:1fr;margin-bottom:48px}.metric{padding:12px 18px;border-right:0;border-bottom:1px solid var(--line)}.metric:last-child{border-bottom:0}.metric b{font-size:13px}.section-heading{align-items:start;gap:10px}.section-heading h2{font-size:24px}.section-chip{font-size:8px;padding:7px}.panel{padding:15px}.camera-stage{height:230px}.capture-buttons .btn{font-size:9px}.edu-grid{grid-template-columns:1fr 1fr;gap:8px}.edu-card{padding:14px;min-height:190px}.edu-card h3{font-size:11px}.edu-card p{font-size:9px}.history-item{grid-template-columns:55px 1fr;gap:10px}.history-item img{width:55px;height:55px}.history-controls{grid-column:2}.history-item .history-status{display:none}.result-actions{flex-direction:column}.workspace,.education,.history-section{padding-bottom:55px}}
+@media(max-width:380px){.edu-grid{grid-template-columns:1fr}.top-status{display:none}.hero h1{font-size:38px}}
+@media print{body{background:#fff;color:#111}.topbar,.hero,.metrics,.capture-panel,.education,.history-section,footer,.result-actions,.disclaimer{display:none!important}.app-shell{max-width:none;padding:0}.workspace{padding:0}.analysis-grid{display:block}.result-panel{background:#fff;border:0;color:#111;padding:0}.panel-head{display:none}.classification,.data-grid,.recommendation{break-inside:avoid}.candidate p,.observations p,.observations ul,.recommendation p{color:#333}.candidate h2{color:#111}.confidence b{color:#087344}.observations h4,.candidate>small{color:#765a1d}.data-grid{border-color:#bbb}.data-grid>div{border-color:#bbb}.data-grid small{color:#555}.classification{background:#f4f4f4!important;color:#111}.recommendation{background:#faf7ef!important}}
+'''
+
+files["app.js"] = r'''(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const DB_NAME = "emerald-detector-pro";
+  const STORE = "analyses";
+  let db = null, cameraStream = null, currentImage = null, currentAnalysis = null, currentObjectUrl = null;
+
+  function toast(message) {
+    const el = $("toast"); el.textContent = message; el.classList.add("show");
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB não disponível neste navegador."));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, {keyPath:"id"});
+      };
+      req.onsuccess = () => { db = req.result; resolve(db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function store(mode="readonly") { return db.transaction(STORE, mode).objectStore(STORE); }
+  function getAll() {
+    return new Promise((resolve,reject) => { const r=store().getAll(); r.onsuccess=()=>resolve(r.result||[]); r.onerror=()=>reject(r.error); });
+  }
+  function saveRecord(record) {
+    return new Promise((resolve,reject) => { const r=store("readwrite").put(record); r.onsuccess=()=>resolve(); r.onerror=()=>reject(r.error); });
+  }
+  function deleteRecord(id) {
+    return new Promise((resolve,reject) => { const r=store("readwrite").delete(id); r.onsuccess=()=>resolve(); r.onerror=()=>reject(r.error); });
+  }
+  function clearRecords() {
+    return new Promise((resolve,reject) => { const r=store("readwrite").clear(); r.onsuccess=()=>resolve(); r.onerror=()=>reject(r.error); });
+  }
+  function fileToDataURL(file) {
+    return new Promise((resolve,reject) => {
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return reject(new Error("Formato inválido. Use JPG, PNG ou WebP."));
+      if (file.size > 12 * 1024 * 1024) return reject(new Error("A imagem deve ter no máximo 12 MB."));
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+      reader.readAsDataURL(file);
+    });
+  }
+  function loadImage(src) {
+    return new Promise((resolve,reject) => {
+      const im = new Image(); im.onload=()=>resolve(im); im.onerror=()=>reject(new Error("Imagem inválida ou corrompida.")); im.src=src;
+    });
+  }
+  function setImage(dataUrl) {
+    stopCamera();
+    currentImage = dataUrl;
+    $("cameraPlaceholder").hidden = true; $("cameraVideo").hidden = true;
+    $("previewImage").hidden = false; $("previewImage").src = dataUrl;
+    $("cameraOverlay").hidden = false;
+    applyZoom();
+    toast("Imagem carregada. Pronta para análise.");
+  }
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast("Câmera indisponível. Abra o app por HTTPS ou localhost."); return;
+    }
+    try {
+      stopCamera();
+      cameraStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+      $("cameraVideo").srcObject = cameraStream;
+      $("cameraVideo").hidden = false; $("previewImage").hidden = true; $("cameraPlaceholder").hidden = true;
+      $("cameraOverlay").hidden = false; $("captureButton").disabled = false;
+      $("cameraButton").textContent = "CÂMERA ATIVA";
+    } catch (err) {
+      let msg = "Não foi possível acessar a câmera.";
+      if (err.name === "NotAllowedError") msg = "Permita o acesso à câmera nas configurações do navegador.";
+      if (err.name === "NotFoundError") msg = "Nenhuma câmera foi encontrada neste dispositivo.";
+      if (err.name === "NotReadableError") msg = "A câmera está sendo usada por outro aplicativo.";
+      toast(msg);
+    }
+  }
+  function stopCamera() {
+    if (cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+    cameraStream = null; $("captureButton").disabled = true; $("cameraButton").textContent = "◎ ABRIR CÂMERA";
+  }
+  function captureFrame() {
+    const v=$("cameraVideo"); if (!cameraStream || !v.videoWidth) return toast("Aguarde a câmera iniciar.");
+    const c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight;
+    c.getContext("2d").drawImage(v,0,0); setImage(c.toDataURL("image/jpeg",.92));
+  }
+  function applyZoom() {
+    const z=Number($("zoomRange").value); $("zoomValue").textContent=z.toFixed(1)+"×";
+    $("previewImage").style.transform=`scale(${z})`; $("cameraVideo").style.transform=`scale(${z})`;
+  }
+  function rgbToHsv(r,g,b) {
+    r/=255;g/=255;b/=255; const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    let h=0; if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}
+    return {h,s:max===0?0:d/max,v:max};
+  }
+  async function analyze() {
+    if (!currentImage) return toast("Primeiro fotografe ou envie uma imagem.");
+    try {
+      const im=await loadImage(currentImage), max=360, scale=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.width*scale)); c.height=Math.max(1,Math.round(im.height*scale));
+      const ctx=c.getContext("2d",{willReadFrequently:true}); ctx.drawImage(im,0,0,c.width,c.height);
+      const data=ctx.getImageData(0,0,c.width,c.height).data;
+      let count=0, green=0, greenSum=0, satSum=0, brightSum=0, dark=0, high=0, redSum=0, blueSum=0;
+      const hues=[], sats=[];
+      for(let i=0;i<data.length;i+=16) {
+        const r=data[i],g=data[i+1],b=data[i+2], hsv=rgbToHsv(r,g,b);
+        count++; redSum+=r;greenSum+=g;blueSum+=b;satSum+=hsv.s;brightSum+=hsv.v;
+        if(hsv.v<.18)dark++; if(hsv.v>.94)high++;
+        if(hsv.h>=75 && hsv.h<=175 && hsv.s>.18 && hsv.v>.12){green++;hues.push(hsv.h);sats.push(hsv.s);}
+      }
+      const greenRatio=green/count, avgSat=satSum/count, avgBright=brightSum/count;
+      const avgR=redSum/count,avgG=greenSum/count,avgB=blueSum/count;
+      const greenDominance=avgG-Math.max(avgR,avgB);
+      const colorName=greenRatio>.35?(avgG>avgR*1.25?"Verde intenso": "Verde médio"):greenRatio>.12?"Verde discreto":"Verde pouco evidente";
+      const quality=(c.width>=240 && c.height>=240 && high/count<.28 && dark/count<.65)?"Adequada":"Limitada";
+      // Heuristic image similarity only: not a trained mineral classifier.
+      let score=Math.round(Math.max(0,Math.min(100,greenRatio*115 + Math.max(0,greenDominance)*.24 + avgSat*18 - (high/count)*18 - (dark/count)*12)));
+      if(quality==="Limitada") score=Math.min(score,58);
+      let classification, label, stone, summary, recommendation, similar;
+      if(greenRatio>=.34 && score>=55) {
+        classification="green";label="COMPATÍVEL VISUALMENTE";stone="Material verde com traços visuais compatíveis";
+        summary="A fotografia apresenta predominância de pixels em faixa de verde. Isso é compatível com a aparência de algumas esmeraldas, mas também ocorre em diversos minerais e materiais.";
+        recommendation="Encaminhe a amostra a um gemólogo para medição do índice de refração, densidade e exame microscópico. Solicite avaliação de tratamentos e origem.";
+      } else if(greenRatio>=.10 || score>=25) {
+        classification="yellow";label="RESULTADO INCONCLUSIVO";stone="Mineral ou material verde não identificado";
+        summary="A imagem contém sinais verdes, mas não há elementos visuais suficientes para uma triagem mais específica.";
+        recommendation="Faça novas fotos sob luz branca difusa, em mais de uma face. Se a suspeita persistir, procure avaliação gemológica instrumental.";
+      } else {
+        classification="red";label="POUCO COMPATÍVEL";stone="Amostra sem predominância visual de verde";
+        summary="A fotografia não apresenta predominância de tonalidades verdes normalmente associadas à aparência de uma esmeralda.";
+        recommendation="Confira iluminação, balanço de branco e foco. Se a pedra for verde a olho nu, refaça a fotografia sem filtros e com luz neutra.";
+      }
+      const observations=[
+        `${Math.round(greenRatio*100)}% da amostragem de pixels caiu na faixa de tonalidades verdes definida pelo algoritmo.`,
+        `Saturação média da imagem: ${Math.round(avgSat*100)}%; brilho médio: ${Math.round(avgBright*100)}%.`,
+        `Dominância média do canal verde sobre o vermelho/azul: ${greenDominance.toFixed(1)} níveis RGB.`,
+        quality==="Adequada"?"Resolução e exposição aparentes permitem observar a imagem em nível básico.":"A foto pode limitar a leitura de cor; melhore foco, luz e resolução."
+      ];
+      if(high/count>.25) observations.push("Há áreas muito claras que podem indicar reflexo ou superexposição.");
+      if(dark/count>.55) observations.push("Há áreas escuras extensas; sombras podem esconder detalhes.");
+      similar="Turmalina verde, berilo verde, jade (jadeíta/nefrite), fluorita, quartzo verde, vidro colorido e outros materiais. A imagem isolada não permite distingui-los com segurança.";
+      currentAnalysis={id:"EM-"+Date.now().toString().slice(-8),date:new Date().toISOString(),classification,label,stone,summary,score,colorName,transparency:"Não determinável por foto",quality,observations,similar,recommendation,image:currentImage,greenRatio:Math.round(greenRatio*100)};
+      renderResult(currentAnalysis);
+    } catch(e) { toast(e.message||"Falha ao analisar a imagem."); }
+  }
+  function renderResult(a) {
+    currentAnalysis=a;
+    $("emptyResult").hidden=true; $("resultContent").hidden=false;
+    $("reportId").textContent=a.id;
+    $("classification").className="classification "+a.classification;
+    $("classIcon").textContent=a.classification==="green"?"✓":a.classification==="red"?"×":"◇";
+    $("classLabel").textContent=a.label; $("classScore").textContent="TRIAGEM";
+    $("stoneName").textContent=a.stone; $("stoneSummary").textContent=a.summary;
+    $("confidenceValue").textContent=a.score+"%"; $("confidenceBar").style.width=a.score+"%";
+    $("colorValue").textContent=a.colorName; $("transparencyValue").textContent=a.transparency;
+    $("greenValue").textContent=a.greenRatio+"% de pixels"; $("photoQuality").textContent=a.quality;
+    $("observationsList").innerHTML=""; a.observations.forEach(t=>{const li=document.createElement("li");li.textContent=t;$("observationsList").appendChild(li);});
+    $("similarList").textContent=a.similar; $("recommendationText").textContent=a.recommendation;
+  }
+  function printCurrent() {
+    if(!currentAnalysis) return toast("Faça uma análise antes de gerar o relatório.");
+    window.print();
+  }
+  async function saveCurrent() {
+    if(!currentAnalysis) return toast("Não há análise para salvar.");
+    try {
+      await saveRecord({...currentAnalysis, savedAt:new Date().toISOString()});
+      await renderHistory(); toast("Análise salva no histórico deste dispositivo.");
+    } catch(e) { toast("Não foi possível salvar. Verifique o espaço disponível."); }
+  }
+  function dateLabel(value) {
+    return new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+  }
+  async function renderHistory() {
+    const items=(await getAll()).sort((a,b)=>new Date(b.savedAt||b.date)-new Date(a.savedAt||a.date));
+    $("totalAnalyses").textContent=items.length;
+    const root=$("historyList"); root.innerHTML="";
+    if(!items.length){root.innerHTML='<div class="history-empty">Nenhuma análise salva neste dispositivo.</div>';return;}
+    items.forEach(item=>{
+      const row=document.createElement("div");row.className="history-item";
+      const im=document.createElement("img");im.src=item.image;im.alt="Foto da amostra";
+      const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.stone;
+      const meta=document.createElement("small");meta.textContent=`${item.id} • ${dateLabel(item.savedAt||item.date)} • Índice visual ${item.score}%`;
+      info.append(title,meta);
+      const status=document.createElement("span");status.className="history-status";status.textContent=item.label;
+      const controls=document.createElement("div");controls.className="history-controls";
+      const view=document.createElement("button");view.textContent="ABRIR";view.addEventListener("click",()=>{setImage(item.image);renderResult(item);$("analysisSection").scrollIntoView({behavior:"smooth"});});
+      const del=document.createElement("button");del.textContent="EXCLUIR";del.addEventListener("click",async()=>{if(confirm("Excluir esta análise do histórico?")){await deleteRecord(item.id);await renderHistory();toast("Registro excluído.");}});
+      controls.append(view,del);row.append(im,info,status,controls);root.appendChild(row);
+    });
+  }
+  function resetAnalysis() {
+    stopCamera(); currentImage=null;currentAnalysis=null;
+    $("previewImage").hidden=true;$("previewImage").src="";$("cameraVideo").hidden=true;$("cameraOverlay").hidden=true;$("cameraPlaceholder").hidden=false;
+    $("emptyResult").hidden=false;$("resultContent").hidden=true;$("reportId").textContent="AGUARDANDO";
+  }
+  $("cameraButton").addEventListener("click",startCamera);
+  $("captureButton").addEventListener("click",captureFrame);
+  $("imageInput").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f)setImage(await fileToDataURL(f));}catch(err){toast(err.message);}e.target.value="";});
+  $("zoomRange").addEventListener("input",applyZoom);
+  $("startAnalysis").addEventListener("click",()=>{$("analysisSection").scrollIntoView({behavior:"smooth"});});
+  $("openHistoryTop").addEventListener("click",()=>{$("historySection").scrollIntoView({behavior:"smooth"});});
+  $("saveAnalysis").addEventListener("click",saveCurrent);
+  $("printReport").addEventListener("click",printCurrent);
+  $("clearHistory").addEventListener("click",async()=>{if(confirm("Apagar permanentemente todas as análises salvas neste dispositivo?")){await clearRecords();await renderHistory();toast("Histórico limpo.");}});
+  window.addEventListener("beforeunload",stopCamera);
+  async function init() {
+    try { await openDB(); await renderHistory(); }
+    catch(e) { toast("Armazenamento local indisponível: "+e.message); }
+    if("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    }
+  }
+  init();
+})();'''
+
+files["manifest.json"] = r'''{
+  "name": "Emerald Detector Pro",
+  "short_name": "Emerald Pro",
+  "description": "Triagem visual preliminar de esmeraldas e minerais verdes.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061713",
+  "theme_color": "#061713",
+  "icons": [
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}'''
+
+files["sw.js"] = r'''const CACHE = "emerald-detector-pro-v1";
+const FILES = ["./","./index.html","./style.css","./app.js","./manifest.json","./assets/emerald-specimen.png","./icons/icon-192.png","./icons/icon-512.png"];
+self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))));
+self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+    if (new URL(event.request.url).origin === self.location.origin) {
+      const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy));
+    }
+    return response;
+  }).catch(() => caches.match("./index.html"))));
+});'''
+
+files["README.md"] = r'''# Emerald Detector Pro
+
+Aplicativo PWA para triagem visual preliminar de fotografias de esmeraldas brutas e outros minerais verdes.
+
+## O que está implementado
+
+- Captura pela câmera traseira do celular com `MediaDevices.getUserMedia()`.
+- Seleção de fotos JPG, PNG e WebP (limite de 12 MB).
+- Pré-visualização com zoom.
+- Análise local da distribuição de tonalidades verdes, saturação, brilho e sinais simples de qualidade da foto.
+- Classificação visual em verde, amarelo ou vermelho.
+- Explicação dos indicadores, minerais semelhantes e recomendações de exames complementares.
+- Histórico persistente no dispositivo usando IndexedDB.
+- Reabertura e exclusão individual de registros; opção para limpar o histórico.
+- Relatório para impressão e opção “Salvar como PDF” do navegador.
+- Manifesto PWA, ícones e cache offline básico via Service Worker.
+
+## Limites científicos
+
+A análise atual é **heurística e baseada somente nos pixels da imagem**. Não utiliza um modelo de IA treinado em minerais, não identifica composição química e não estima probabilidade de autenticidade. A porcentagem exibida é um índice interno de compatibilidade visual da imagem com uma faixa de cores verdes, não é confiança gemológica.
+
+Uma esmeralda não pode ser confirmada por fotografia. A identificação exige avaliação profissional e instrumentos adequados, como refratômetro, balança para densidade específica, polariscópio, microscópio e, quando indicado, espectroscopia. O aplicativo não afirma ter realizado esses testes.
+
+## Publicar no GitHub Pages
+
+1. Crie um repositório no GitHub, por exemplo `emerald-detector-pro`.
+2. Envie todos os arquivos e pastas deste pacote mantendo a estrutura.
+3. No repositório, abra **Settings → Pages**.
+4. Em **Build and deployment**, escolha **Deploy from a branch**.
+5. Selecione a branch `main` e a pasta `/ (root)`, depois salve.
+6. Aguarde a publicação e abra o endereço HTTPS gerado.
+
+A câmera exige HTTPS ou `localhost`. No GitHub Pages, o site é servido por HTTPS.
+
+## Instalar no celular
+
+- **Android (Chrome):** abra o endereço publicado, toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.
+- **iPhone (Safari):** abra o endereço, toque em Compartilhar e escolha “Adicionar à Tela de Início”.
+
+Na primeira abertura, permita o acesso à câmera quando solicitado. A instalação PWA e o acesso à câmera dependem do navegador e do dispositivo.
+
+## Privacidade e armazenamento
+
+As imagens e registros são armazenados localmente no IndexedDB do navegador. Não há envio automático para servidor ou serviço de IA. Limpar os dados do navegador pode apagar o histórico. Faça relatórios PDF para manter cópias externas.
+
+## Estrutura
+
+```text
+Emerald_Detector_Pro/
+├── index.html
+├── style.css
+├── app.js
+├── manifest.json
+├── sw.js
+├── README.md
+├── LICENSE
+├── assets/
+│   └── emerald-specimen.png
+└── icons/
+    ├── icon-192.png
+    └── icon-512.png
+```
+
+## Evolução futura para IA
+
+Para incorporar um classificador real, será necessário obter um conjunto de imagens gemológicas rotuladas e revisadas por especialistas, separar dados de treino/validação/teste e medir o desempenho por classe. O modelo poderá ser executado localmente com TensorFlow.js ou por uma API segura. Não coloque chaves secretas de API no JavaScript publicado no GitHub Pages; chamadas autenticadas devem passar por um backend protegido.
+'''
+
+files["LICENSE"] = r'''MIT License
+
+Copyright (c) 2026 Emerald Detector Pro contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+'''
+
+for name, content in files.items():
+    with open(os.path.join(base, name), "w", encoding="utf-8") as f:
+        f.write(content)
+
+zip_path = "/mnt/data/Emerald_Detector_Pro_GitHub.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, dirs, filenames in os.walk(base):
+        for filename in filenames:
+            path = os.path.join(root, filename)
+            arc = os.path.relpath(path, base)
+            z.write(path, os.path.join("Emerald_Detector_Pro", arc))
+
+print("Projeto criado:", zip_path)
+print("Arquivos:", sum(len(fs) for _,_,fs in os.walk(base)))
+print("Tamanho ZIP:", round(os.path.getsize(zip_path)/1024, 1), "KB")
